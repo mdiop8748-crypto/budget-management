@@ -386,10 +386,31 @@ $user_role = $_SESSION['user_role'] ?? '';
             font-weight: 600;
             text-transform: capitalize;
         }
-        .status-badge.brouillon { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.4); }
-        .status-badge.soumis { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-        .status-badge.valide_controleur { background: rgba(45, 156, 219, 0.15); color: #60a5fa; }
-        .status-badge.approuve_direction { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .status-badge.brouillon {
+            background: rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.4);
+        }
+        .status-badge.soumis {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+        }
+        .status-badge.valide_controleur {
+            background: rgba(45, 156, 219, 0.15);
+            color: #60a5fa;
+        }
+        .status-badge.approuve_direction {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+        }
+        /* ===== STATUTS REJETÉS ===== */
+        .status-badge.rejete_controleur {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+        }
+        .status-badge.rejete_direction {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+        }
 
         /* ===== FORMULAIRES GLASS ===== */
         .form-control-glass {

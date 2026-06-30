@@ -16,17 +16,24 @@ if(isset($_GET['statut']) && isset($_GET['id'])) {
     $new_statut = $_GET['statut'];
     $id = $_GET['id'];
     
-    if(($user_role == 'responsable' && $new_statut == 'soumis') || 
-       ($user_role == 'controleur' && $new_statut == 'valide_controleur') || 
-       ($user_role == 'direction' && $new_statut == 'approuve_direction')) {
-        
+    $allowed = false;
+    if($user_role == 'responsable' && $new_statut == 'soumis') {
+        $allowed = true;
+    } elseif($user_role == 'controleur' && $new_statut == 'valide_controleur') {
+        $allowed = true;
+    } elseif($user_role == 'controleur' && $new_statut == 'rejete_controleur') {
+        $allowed = true;
+    } elseif($user_role == 'direction' && $new_statut == 'approuve_direction') {
+        $allowed = true;
+    } elseif($user_role == 'direction' && $new_statut == 'rejete_direction') {
+        $allowed = true;
+    }
+    
+    if($allowed) {
         $sql = "UPDATE budgets SET statut = :statut WHERE id = :id";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([':statut' => $new_statut, ':id' => $id]);
         audit_log($user_id, "Changement de statut du budget ID $id vers '$new_statut'", "budgets");
-        
-        // EMAIL DÉSACTIVÉ POUR LE MOMENT (évite l'erreur)
-        // L'envoi d'email sera ajouté plus tard si besoin
         
         $_SESSION['message'] = "Statut mis à jour !";
         $_SESSION['message_type'] = 'success';
@@ -171,26 +178,31 @@ require_once __DIR__ . '/../layout/header.php';
         background: rgba(255,255,255,0.06);
         border: 1px solid rgba(255,255,255,0.06);
         color: rgba(255,255,255,0.7);
-        padding: 8px 18px;
-        border-radius: 10px;
+        padding: 6px 14px;
+        border-radius: 8px;
         font-weight: 600;
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         transition: 0.3s;
+        display: inline-block;
+        margin: 2px;
     }
     .btn-glass:hover {
         background: rgba(255,255,255,0.1);
         color: #fff;
         border-color: rgba(255,255,255,0.12);
     }
+    
     .btn-glass-primary {
         background: linear-gradient(135deg, #1a2a6c, #5b3cc4);
         border: none;
         color: #fff;
-        padding: 8px 18px;
-        border-radius: 10px;
+        padding: 6px 14px;
+        border-radius: 8px;
         font-weight: 600;
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         transition: 0.3s;
+        display: inline-block;
+        margin: 2px;
     }
     .btn-glass-primary:hover {
         transform: translateY(-2px);
@@ -205,8 +217,10 @@ require_once __DIR__ . '/../layout/header.php';
         padding: 6px 14px;
         border-radius: 8px;
         font-weight: 600;
-        font-size: 0.7rem;
+        font-size: 0.75rem;
         transition: 0.3s;
+        display: inline-block;
+        margin: 2px;
     }
     .btn-glass-success:hover {
         background: rgba(16, 185, 129, 0.25);
@@ -220,8 +234,10 @@ require_once __DIR__ . '/../layout/header.php';
         padding: 6px 14px;
         border-radius: 8px;
         font-weight: 600;
-        font-size: 0.7rem;
+        font-size: 0.75rem;
         transition: 0.3s;
+        display: inline-block;
+        margin: 2px;
     }
     .btn-glass-warning:hover {
         background: rgba(245, 158, 11, 0.25);
@@ -235,8 +251,10 @@ require_once __DIR__ . '/../layout/header.php';
         padding: 6px 14px;
         border-radius: 8px;
         font-weight: 600;
-        font-size: 0.7rem;
+        font-size: 0.75rem;
         transition: 0.3s;
+        display: inline-block;
+        margin: 2px;
     }
     .btn-glass-info:hover {
         background: rgba(45, 156, 219, 0.25);
@@ -250,8 +268,10 @@ require_once __DIR__ . '/../layout/header.php';
         padding: 6px 14px;
         border-radius: 8px;
         font-weight: 600;
-        font-size: 0.7rem;
+        font-size: 0.75rem;
         transition: 0.3s;
+        display: inline-block;
+        margin: 2px;
     }
     .btn-glass-danger:hover {
         background: rgba(239, 68, 68, 0.25);
@@ -322,6 +342,8 @@ require_once __DIR__ . '/../layout/header.php';
                             <option value="soumis">Soumis</option>
                             <option value="valide_controleur">Validé Controleur</option>
                             <option value="approuve_direction">Approuvé Direction</option>
+                            <option value="rejete_controleur">Rejeté Controleur</option>
+                            <option value="rejete_direction">Rejeté Direction</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -361,26 +383,41 @@ require_once __DIR__ . '/../layout/header.php';
                                     </span>
                                 </td>
                                 <td>
+                                    <!-- === BOUTONS RESPONSABLE === -->
                                     <?php if($user_role == 'responsable' && $b->statut == 'brouillon'): ?>
                                         <a href="?statut=soumis&id=<?= $b->id ?>" class="btn-glass-warning" onclick="return confirm('Soumettre ce budget ?')">
                                             <i class="fas fa-paper-plane"></i> Soumettre
                                         </a>
                                     <?php endif; ?>
+
+                                    <!-- === BOUTONS CONTROLEUR === -->
                                     <?php if($user_role == 'controleur' && $b->statut == 'soumis'): ?>
-                                        <a href="?statut=valide_controleur&id=<?= $b->id ?>" class="btn-glass-info" onclick="return confirm('Valider ce budget ?')">
+                                        <a href="?statut=valide_controleur&id=<?= $b->id ?>" class="btn-glass-success" onclick="return confirm('Valider ce budget ?')">
                                             <i class="fas fa-check"></i> Valider
                                         </a>
+                                        <a href="?statut=rejete_controleur&id=<?= $b->id ?>" class="btn-glass-danger" onclick="return confirm('Rejeter ce budget ?')">
+                                            <i class="fas fa-times"></i> Rejeter
+                                        </a>
                                     <?php endif; ?>
+
+                                    <!-- === BOUTONS DIRECTION === -->
                                     <?php if($user_role == 'direction' && $b->statut == 'valide_controleur'): ?>
                                         <a href="?statut=approuve_direction&id=<?= $b->id ?>" class="btn-glass-success" onclick="return confirm('Approuver ce budget ?')">
                                             <i class="fas fa-check-double"></i> Approuver
                                         </a>
+                                        <a href="?statut=rejete_direction&id=<?= $b->id ?>" class="btn-glass-danger" onclick="return confirm('Rejeter ce budget ?')">
+                                            <i class="fas fa-times"></i> Rejeter
+                                        </a>
                                     <?php endif; ?>
+
+                                    <!-- === MODIFIER (Responsable ou Admin) === -->
                                     <?php if(($user_role == 'responsable' && $b->statut == 'brouillon') || $user_role == 'admin'): ?>
                                         <a href="modifier.php?id=<?= $b->id ?>" class="btn-glass" style="padding:6px 12px;">
                                             <i class="fas fa-edit"></i>
                                         </a>
                                     <?php endif; ?>
+
+                                    <!-- === SUPPRIMER (Admin uniquement) === -->
                                     <?php if($user_role == 'admin'): ?>
                                         <a href="?supprimer=<?= $b->id ?>" class="btn-glass-danger" onclick="return confirm('Supprimer ?')">
                                             <i class="fas fa-trash"></i>

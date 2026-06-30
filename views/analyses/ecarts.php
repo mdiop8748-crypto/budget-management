@@ -21,6 +21,7 @@ $mois = isset($_GET['mois']) ? (int)$_GET['mois'] : (int)date('m');
 $annee = isset($_GET['annee']) ? (int)$_GET['annee'] : (int)date('Y');
 $centre_id = isset($_GET['centre_id']) && $_GET['centre_id'] != '' ? (int)$_GET['centre_id'] : null;
 
+// Requête : on exclut les budgets rejetés
 $sql = "SELECT 
             b.centre_id, 
             c.nom as centre_nom,
@@ -35,7 +36,8 @@ $sql = "SELECT
         FROM budgets b
         JOIN centres c ON b.centre_id = c.id
         LEFT JOIN realisations r ON b.centre_id = r.centre_id AND b.mois = r.mois AND b.annee = r.annee AND b.nature_charge = r.nature_charge
-        WHERE b.mois = :mois AND b.annee = :annee";
+        WHERE b.mois = :mois AND b.annee = :annee
+        AND b.statut NOT IN ('rejete_controleur', 'rejete_direction')";
 
 $params = [':mois' => $mois, ':annee' => $annee];
 if($centre_id) {
@@ -204,7 +206,7 @@ require_once __DIR__ . '/../layout/header.php';
     <div class="col-12">
         <div class="card-glass">
             <div class="card-header-custom">
-                <h5><i class="fas fa-chart-bar"></i> Analyse des Écarts - <?= date('F', mktime(0,0,0,$mois,1)) ?> <?= $annee ?></h5>
+                <h5><i class="fas fa-chart-bar"></i> Analyse des Écarts - <?php echo date('F', mktime(0,0,0,$mois,1)); ?> <?php echo $annee; ?></h5>
             </div>
             <div class="card-body" style="padding:20px;">
                 <!-- FILTRES -->
@@ -212,14 +214,14 @@ require_once __DIR__ . '/../layout/header.php';
                     <div class="col-md-3">
                         <select name="mois" class="form-control-glass">
                             <?php for($m=1; $m<=12; $m++): ?>
-                                <option value="<?= $m ?>" <?= ($mois == $m) ? 'selected' : '' ?>><?= date('F', mktime(0,0,0,$m,1)) ?></option>
+                                <option value="<?php echo $m; ?>" <?php echo ($mois == $m) ? 'selected' : ''; ?>><?php echo date('F', mktime(0,0,0,$m,1)); ?></option>
                             <?php endfor; ?>
                         </select>
                     </div>
                     <div class="col-md-3">
                         <select name="annee" class="form-control-glass">
                             <?php for($a=2024; $a<=2027; $a++): ?>
-                                <option value="<?= $a ?>" <?= ($annee == $a) ? 'selected' : '' ?>><?= $a ?></option>
+                                <option value="<?php echo $a; ?>" <?php echo ($annee == $a) ? 'selected' : ''; ?>><?php echo $a; ?></option>
                             <?php endfor; ?>
                         </select>
                     </div>
@@ -227,7 +229,7 @@ require_once __DIR__ . '/../layout/header.php';
                         <select name="centre_id" class="form-control-glass">
                             <option value="">-- Tous les centres --</option>
                             <?php foreach($centres as $c): ?>
-                                <option value="<?= $c->id ?>" <?= ($centre_id == $c->id) ? 'selected' : '' ?>><?= htmlspecialchars($c->nom) ?></option>
+                                <option value="<?php echo $c->id; ?>" <?php echo ($centre_id == $c->id) ? 'selected' : ''; ?>><?php echo htmlspecialchars($c->nom); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -250,16 +252,16 @@ require_once __DIR__ . '/../layout/header.php';
                         </div>
                         <div class="alert-glass" style="margin-top:12px;">
                             <strong style="color:#fff;">Totaux :</strong><br>
-                            Prévu : <strong style="color:#fff;"><?= number_format($total_prev, 0, ',', ' ') ?> FCFA</strong><br>
-                            Réel : <strong style="color:#fff;"><?= number_format($total_reel, 0, ',', ' ') ?> FCFA</strong><br>
-                            Écart : <strong class="<?= ($total_reel - $total_prev) > 0 ? 'text-danger-custom' : 'text-success-custom' ?>">
-                                <?= number_format($total_reel - $total_prev, 0, ',', ' ') ?> FCFA
+                            Prévu : <strong style="color:#fff;"><?php echo number_format($total_prev, 0, ',', ' '); ?> FCFA</strong><br>
+                            Réel : <strong style="color:#fff;"><?php echo number_format($total_reel, 0, ',', ' '); ?> FCFA</strong><br>
+                            Écart : <strong class="<?php echo ($total_reel - $total_prev) > 0 ? 'text-danger-custom' : 'text-success-custom'; ?>">
+                                <?php echo number_format($total_reel - $total_prev, 0, ',', ' '); ?> FCFA
                             </strong>
                         </div>
-                        <a href="export_pdf.php?mois=<?= $mois ?>&annee=<?= $annee ?>&centre_id=<?= $centre_id ?>" class="btn-glass-danger">
+                        <a href="export_pdf.php?mois=<?php echo $mois; ?>&annee=<?php echo $annee; ?>&centre_id=<?php echo $centre_id; ?>" class="btn-glass-danger">
                             <i class="fas fa-file-pdf"></i> Exporter en PDF
                         </a>
-                        <a href="export_csv.php?mois=<?= $mois ?>&annee=<?= $annee ?>&centre_id=<?= $centre_id ?>" class="btn-glass-success">
+                        <a href="export_csv.php?mois=<?php echo $mois; ?>&annee=<?php echo $annee; ?>&centre_id=<?php echo $centre_id; ?>" class="btn-glass-success">
                             <i class="fas fa-file-excel"></i> Exporter en CSV
                         </a>
                     </div>
@@ -281,23 +283,23 @@ require_once __DIR__ . '/../layout/header.php';
                         <tbody>
                             <?php foreach($analyses as $a): ?>
                             <tr>
-                                <td><?= htmlspecialchars($a->centre_nom) ?></td>
-                                <td><?= htmlspecialchars($a->nature_charge) ?></td>
-                                <td><?= number_format($a->montant_prevu, 0, ',', ' ') ?></td>
-                                <td><?= $a->montant_reel ? number_format($a->montant_reel, 0, ',', ' ') : '-' ?></td>
-                                <td class="<?= ($a->ecart_valeur > 0) ? 'text-danger-custom' : (($a->ecart_valeur < 0) ? 'text-success-custom' : '') ?>">
-                                    <?= $a->ecart_valeur !== null ? number_format($a->ecart_valeur, 0, ',', ' ') : '-' ?>
+                                <td><?php echo htmlspecialchars($a->centre_nom); ?></td>
+                                <td><?php echo htmlspecialchars($a->nature_charge); ?></td>
+                                <td><?php echo number_format($a->montant_prevu, 0, ',', ' '); ?></td>
+                                <td><?php echo $a->montant_reel ? number_format($a->montant_reel, 0, ',', ' ') : '-'; ?></td>
+                                <td class="<?php echo ($a->ecart_valeur > 0) ? 'text-danger-custom' : (($a->ecart_valeur < 0) ? 'text-success-custom' : ''); ?>">
+                                    <?php echo $a->ecart_valeur !== null ? number_format($a->ecart_valeur, 0, ',', ' ') : '-'; ?>
                                 </td>
-                                <td><?= $a->ecart_pourcentage !== null ? number_format($a->ecart_pourcentage, 1) . '%' : '-' ?></td>
+                                <td><?php echo $a->ecart_pourcentage !== null ? number_format($a->ecart_pourcentage, 1) . '%' : '-'; ?></td>
                             </tr>
                             <?php endforeach; ?>
                             <?php if(count($analyses) > 0): ?>
                             <tr style="border-top:2px solid rgba(255,255,255,0.08);">
                                 <td colspan="2"><strong style="color:#fff;">TOTAL</strong></td>
-                                <td><strong style="color:#fff;"><?= number_format($total_prev, 0, ',', ' ') ?></strong></td>
-                                <td><strong style="color:#fff;"><?= number_format($total_reel, 0, ',', ' ') ?></strong></td>
-                                <td class="<?= ($total_reel - $total_prev) > 0 ? 'text-danger-custom' : 'text-success-custom' ?>">
-                                    <strong><?= number_format($total_reel - $total_prev, 0, ',', ' ') ?></strong>
+                                <td><strong style="color:#fff;"><?php echo number_format($total_prev, 0, ',', ' '); ?></strong></td>
+                                <td><strong style="color:#fff;"><?php echo number_format($total_reel, 0, ',', ' '); ?></strong></td>
+                                <td class="<?php echo ($total_reel - $total_prev) > 0 ? 'text-danger-custom' : 'text-success-custom'; ?>">
+                                    <strong><?php echo number_format($total_reel - $total_prev, 0, ',', ' '); ?></strong>
                                 </td>
                                 <td></td>
                             </tr>
@@ -314,8 +316,8 @@ require_once __DIR__ . '/../layout/header.php';
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('ecartsChart').getContext('2d');
-    const labels = <?= json_encode($labels) ?>;
-    const data = <?= json_encode($ecartsData) ?>;
+    const labels = <?php echo json_encode($labels); ?>;
+    const data = <?php echo json_encode($ecartsData); ?>;
     
     new Chart(ctx, {
         type: 'bar',
